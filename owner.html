@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เจ้าของร้าน - ตรวจสลิป</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Prompt',sans-serif;background:#f4f3f0}
+.header{background:#c6a96b;color:#fff;padding:16px;font-weight:600}
+.wrap{padding:16px;max-width:900px;margin:auto}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.meta{color:#666;font-size:14px}
+.badge{padding:4px 10px;border-radius:999px;background:#eee;font-size:12px}
+.btns{display:flex;gap:8px}
+button{border:none;border-radius:10px;padding:8px 12px;cursor:pointer}
+.ok{background:#2ecc71;color:#fff}
+.no{background:#e74c3c;color:#fff}
+a.link{color:#3498db;text-decoration:underline}
+.empty{color:#888;text-align:center;margin-top:30px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.sumBox{background:#fff;padding:14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.sumTitle{color:#777;font-size:13px}
+.sumValue{font-size:22px;font-weight:600;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="header">เจ้าของร้าน - อนุมัติสลิป</div>
+<div class="wrap">
+  <div class="summary">
+    <div class="sumBox"><div class="sumTitle">คิววันนี้ (อนุมัติแล้ว)</div><div id="sumToday" class="sumValue">0</div></div>
+    <div class="sumBox"><div class="sumTitle">คิวเดือนนี้</div><div id="sumMonth" class="sumValue">0</div></div>
+    <div class="sumBox"><div class="sumTitle">ยอดมัดจำประมาณ (บาท)</div><div id="sumMoney" class="sumValue">0</div></div>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbwpOGyHp9gg5gijWip_oMhgMs1HSNqIZaLs6byU3ognm4srlmLfy2C6M3YqSmUVEdkebw/exec';
+
+function todayStr(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')+"-"+String(d.getDate()).padStart(2,'0');
+}
+
+function monthStr(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0');
+}
+
+async function load(){
+ const res=await fetch(API+'?mode=list');
+ const rows=await res.json();
+ const today=todayStr();
+ const month=monthStr();
+
+ // summary
+ const todayCount=rows.filter(r=>r.date==today && r.status==='APPROVED').length;
+ const monthCount=rows.filter(r=>r.date.startsWith(month) && r.status==='APPROVED').length;
+ document.getElementById('sumToday').textContent=todayCount;
+ document.getElementById('sumMonth').textContent=monthCount;
+ const deposit=50; // บาทต่อคิว
+ document.getElementById('sumMoney').textContent=monthCount*deposit;
+
+ const box=document.getElementById('list');
+ box.innerHTML='';
+ const data=rows.filter(r=>r.date==today && (r.status==='DEPOSIT' || r.status==='APPROVED'))
+               .sort((a,b)=>a.time.localeCompare(b.time));
+ if(!data.length){ box.innerHTML='<div class="empty">วันนี้ยังไม่มีสลิปรออนุมัติ</div>'; return; }
+
+ data.forEach(r=>{
+   const d=document.createElement('div');
+   d.className='card';
+   d.innerHTML=`
+     <div class='row'>
+       <div>
+         <div><b>${r.time}</b> - ${r.name}</div>
+         <div class='meta'>สถานะ: <span class='badge'>${r.status}</span></div>
+         <div class='meta'>สลิป: ${r.slip?`<a class='link' target='_blank' href='${r.slip}'>เปิดดู</a>`:'-'}</div>
+       </div>
+       <div class='btns'>
+         <button class='ok'>อนุมัติ</button>
+         <button class='no'>ปฏิเสธ</button>
+       </div>
+     </div>`;
+   d.querySelector('.ok').onclick=()=>update(r.id,'approve');
+   d.querySelector('.no').onclick=()=>update(r.id,'reject');
+   box.appendChild(d);
+ });
+}
+
+async function update(id,mode){
+ await fetch(API,{method:'POST',body:JSON.stringify({mode,id})});
+ load();
+}
+
+load();
+setInterval(load,5000);
+</script>
+</body>
+</html>

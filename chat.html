@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แชทร้าน</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Prompt',sans-serif;background:#f4f3f0;display:flex;justify-content:center}
+.chat{width:420px;max-width:100vw;height:100vh;background:#fff;display:flex;flex-direction:column}
+.header{padding:16px;background:#c6a96b;color:#fff;font-weight:500}
+.messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:75%;padding:10px 14px;border-radius:16px;font-size:14px}
+.user{align-self:flex-end;background:#c6a96b;color:#fff}
+.shop{align-self:flex-start;background:#eee}
+.input{display:flex;padding:10px;border-top:1px solid #eee}
+input{flex:1;padding:12px;border-radius:12px;border:1px solid #ddd}
+button{margin-left:8px;background:#c6a96b;color:#fff;border:none;border-radius:12px;padding:0 16px}
+</style>
+</head>
+<body>
+<div class="chat">
+  <div class="header">แชทร้าน</div>
+  <div id="messages" class="messages"></div>
+  <div class="input">
+    <input id="text" placeholder="พิมพ์ข้อความ...">
+    <button id="send">ส่ง</button>
+  </div>
+</div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbw36s6qC6cI45cb21UkDhO19tqPkw6d7wZyyYbEFkOty4BxcDzYnDy7DX1ip6CcpI9DUg/exec';
+const user=JSON.parse(localStorage.getItem('user')||'null');
+if(!user) location.href='auth.html';
+
+let room_id=localStorage.getItem('room_id')||'';
+const box=document.getElementById('messages');
+
+async function load(){
+ if(!room_id) return;
+ try{
+  const r=await fetch(`${API}?mode=messages&room_id=${room_id}`).then(r=>r.json());
+  box.innerHTML='';
+  r.forEach(m=>{
+    const d=document.createElement('div');
+    d.className='msg '+(m.sender==='user'?'user':'shop');
+    d.textContent=m.message;
+    box.appendChild(d);
+  });
+  box.scrollTop=box.scrollHeight;
+ }catch(e){}
+}
+setInterval(load,3000);
+
+async function send(){
+ const t=document.getElementById('text');
+ const text=t.value.trim();
+ if(!text) return;
+ t.value='';
+ const res=await fetch(API,{method:'POST',body:JSON.stringify({mode:'send',sender:'user',room_id, user_id:user.id,name:user.name,message:text})}).then(r=>r.json());
+ if(res.room_id){ room_id=res.room_id; localStorage.setItem('room_id',room_id);} 
+ load();
+}
+
+document.getElementById('send').onclick=send;
+load();
+</script>
+</body>
+</html>

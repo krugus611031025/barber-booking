@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เข้าสู่ระบบ</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Prompt',sans-serif;background:#f4f3f0;display:flex;align-items:center;justify-content:center;height:100vh}
+.card{background:#fff;padding:28px;border-radius:18px;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.12)}
+h2{text-align:center;margin-top:0}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin-top:10px}
+button{width:100%;padding:12px;margin-top:12px;border:none;border-radius:12px;background:#c6a96b;color:#fff;font-weight:500;cursor:pointer}
+.tabs{display:flex;margin-bottom:10px}
+.tabs button{flex:1;background:#eee;color:#333}
+.tabs button.active{background:#c6a96b;color:#fff}
+#msg{text-align:center;margin-top:10px;color:#666;font-size:13px}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>เข้าสู่ระบบ</h2>
+<div class="tabs">
+<button id="loginTab" class="active">เข้าสู่ระบบ</button>
+<button id="regTab">สมัครสมาชิก</button>
+</div>
+<div id="loginBox">
+<input id="lphone" placeholder="เบอร์โทร">
+<input id="lpass" type="password" placeholder="รหัสผ่าน">
+<button onclick="login()">เข้าสู่ระบบ</button>
+</div>
+<div id="regBox" style="display:none">
+<input id="rname" placeholder="ชื่อ">
+<input id="rphone" placeholder="เบอร์โทร">
+<input id="rpass" type="password" placeholder="รหัสผ่าน">
+<button onclick="register()">สมัครสมาชิก</button>
+</div>
+<div id="msg"></div>
+</div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbw36s6qC6cI45cb21UkDhO19tqPkw6d7wZyyYbEFkOty4BxcDzYnDy7DX1ip6CcpI9DUg/exec';
+const msg=document.getElementById('msg');
+loginTab.onclick=()=>switchTab(true);
+regTab.onclick=()=>switchTab(false);
+function switchTab(isLogin){
+ loginBox.style.display=isLogin?'block':'none';
+ regBox.style.display=isLogin?'none':'block';
+ loginTab.classList.toggle('active',isLogin);
+ regTab.classList.toggle('active',!isLogin);
+}
+async function login(){
+ const phone=lphone.value.trim();
+ const pass=lpass.value.trim();
+ const r=await fetch(API,{method:'POST',body:JSON.stringify({mode:'login',phone,pass})}).then(r=>r.json());
+ if(!r.user) return msg.textContent='ข้อมูลไม่ถูกต้อง';
+ localStorage.setItem('user',JSON.stringify(r.user));
+ if(r.user.role==='owner') location='owner.html';
+ else if(r.user.role==='barber') location='barber.html';
+ else location='index.html';
+}
+async function register(){
+ const name=rname.value.trim();
+ const phone=rphone.value.trim();
+ const pass=rpass.value.trim();
+ const r=await fetch(API,{method:'POST',body:JSON.stringify({mode:'register',name,phone,pass})}).then(r=>r.json());
+ msg.textContent=r.status==='ok'?'สมัครสำเร็จ':'เบอร์นี้มีแล้ว';
+}
+</script>
+</body>
+</html>

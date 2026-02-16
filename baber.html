@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คิววันนี้ (ช่าง)</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Prompt',sans-serif;background:#f4f3f0}
+.header{background:#c6a96b;color:#fff;padding:16px;font-weight:600}
+.wrap{padding:16px;max-width:700px;margin:auto}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.row{display:flex;justify-content:space-between;align-items:center}
+.time{font-weight:600;font-size:18px}
+.name{color:#555}
+.status{font-size:13px;color:#888;margin-top:4px}
+.btns{display:flex;gap:8px;margin-top:10px}
+button{border:none;border-radius:10px;padding:8px 12px;cursor:pointer}
+.done{background:#2ecc71;color:#fff}
+.no{background:#e74c3c;color:#fff}
+.badge{padding:3px 8px;border-radius:999px;background:#eee;font-size:12px}
+</style>
+</head>
+<body>
+<div class="header">คิววันนี้</div>
+<div class="wrap" id="list"></div>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbwpOGyHp9gg5gijWip_oMhgMs1HSNqIZaLs6byU3ognm4srlmLfy2C6M3YqSmUVEdkebw/exec';
+
+function todayStr(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')+"-"+String(d.getDate()).padStart(2,'0');
+}
+
+async function load(){
+ const res=await fetch(API+'?mode=list');
+ const rows=await res.json();
+ const box=document.getElementById('list');
+ box.innerHTML='';
+ const today=todayStr();
+ rows.filter(r=>r.date==today).sort((a,b)=>a.time.localeCompare(b.time)).forEach(r=>{
+   const d=document.createElement('div');
+   d.className='card';
+   d.innerHTML=`
+     <div class='row'>
+       <div>
+         <div class='time'>${r.time}</div>
+         <div class='name'>${r.name}</div>
+         <div class='status'>สถานะ: <span class='badge'>${r.status}</span></div>
+       </div>
+     </div>
+     <div class='btns'>
+       <button class='done'>ตัดเสร็จ</button>
+       <button class='no'>ไม่มา</button>
+     </div>`;
+   d.querySelector('.done').onclick=()=>update(r.id,'done');
+   d.querySelector('.no').onclick=()=>update(r.id,'reject');
+   box.appendChild(d);
+ });
+}
+
+async function update(id,mode){
+ await fetch(API,{method:'POST',body:JSON.stringify({mode,id})});
+ load();
+}
+
+load();
+setInterval(load,5000);
+</script>
+</body>
+</html>
